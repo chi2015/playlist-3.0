@@ -1,4 +1,16 @@
+import type { MouseEvent } from 'react';
 import type { Item, Mode } from '../types';
+
+// Show the full (already entity-decoded) text as a native tooltip,
+// but only when the ellipsis is actually cutting it off.
+function setTooltipIfTruncated(e: MouseEvent<HTMLDivElement>) {
+  const el = e.currentTarget;
+  if (el.scrollWidth > el.clientWidth) {
+    el.title = el.textContent ?? '';
+  } else {
+    el.removeAttribute('title');
+  }
+}
 
 type SongProps = {
   item: Item;
@@ -26,8 +38,16 @@ export function Song({ item, mode, num = 0, countdownMode, countdownNum }: SongP
       )}
 
       <div className={`item-main ${mode === 'main' ? 'item-mr' : ''}`.trim()}>
-        <div className="song" dangerouslySetInnerHTML={{ __html: item.title }} />
-        <div className="artist" dangerouslySetInnerHTML={{ __html: item.artist }} />
+        <div
+          className="song"
+          onMouseEnter={setTooltipIfTruncated}
+          dangerouslySetInnerHTML={{ __html: item.title }}
+        />
+        <div
+          className="artist"
+          onMouseEnter={setTooltipIfTruncated}
+          dangerouslySetInnerHTML={{ __html: item.artist }}
+        />
       </div>
 
       {mode === 'top100' && <div className="item-info total">{item.total}</div>}
