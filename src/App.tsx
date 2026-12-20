@@ -53,8 +53,8 @@ export function App() {
   top10StorageRef.current = top10Storage;
   const modeRef = useRef(mode);
   modeRef.current = mode;
-  const top100yearRef = useRef(top100year);
-  top100yearRef.current = top100year;
+  const actualDateRef = useRef(actualDate);
+  actualDateRef.current = actualDate;
 
   // --- helpers -----------------------------------------------------------
   const addToStorage = useCallback((date: string, list: Item[]) => {
@@ -118,41 +118,37 @@ export function App() {
   }, [actualDate, addToStorage]);
 
   // Top100 / top10 fetch on mode or year change.
-  const checkTopStorage = useCallback(() => {
-    const m = modeRef.current;
-    if (m !== 'top100' && m !== 'top10artists') return;
-    const ref = m === 'top100' ? top100StorageRef : top10StorageRef;
-    const setter = m === 'top100' ? setTop100Storage : setTop10Storage;
-    const year = top100yearRef.current;
-    if (ref.current[year]) return;
+  useEffect(() => {
+    if (mode === 'main') return;
+    const cache = mode === 'top100' ? top100StorageRef : top10StorageRef;
+    if (cache.current[top100year]) return;
+    const setter = mode === 'top100' ? setTop100Storage : setTop10Storage;
+
+    let cancelled = false;
     setLoading(true);
-    remote(m, { year })
+    remote(mode, { year: top100year })
       .then((data) => {
-        if (data.year) setTop100Year(data.year);
+        // Cache under the requested year, even if the user has moved on. The
+        // response must never change top100year: it may arrive late, and the
+        // backend sends `year` as a string.
         if (data.list) {
-          const targetYear = data.year ?? year;
-          setter((prev) => ({ ...prev, [targetYear]: data.list as Item[] }));
+          setter((prev) => ({ ...prev, [top100year]: data.list as Item[] }));
         }
-        if (data.error) {
-          if (year > yearsArray[0]) setTop100Year(year - 1);
-          if (year < yearsArray[yearsArray.length - 1]) setTop100Year(year + 1);
-          setErrorTxt(data.error);
-        }
+        if (data.error && !cancelled) setErrorTxt(data.error);
       })
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      setLoading(false);
+    };
+  }, [mode, top100year]);
 
   useEffect(() => {
-    checkTopStorage();
-    setCountdownMode(top100year > currentYear);
+    setCountdownMode(mode === 'top100' && top100year > currentYear);
     setCountdownNum(100);
-  }, [top100year, checkTopStorage]);
-
-  useEffect(() => {
-    if (mode !== 'main') checkTopStorage();
-    setCountdownMode(mode === 'top100' && top100yearRef.current >= currentYear);
-    setCountdownNum(100);
-  }, [mode, checkTopStorage]);
+  }, [mode, top100year]);
 
   // --- navigation methods -----------------------------------------------
   const current = useCallback(() => {
@@ -196,14 +192,22 @@ export function App() {
       setIsLatest(false);
       const m = modeRef.current;
       if (m === 'main') {
-        const target = isNext ? nextDate(actualDate) : prevDate(actualDate);
+        const from = actualDateRef.current;
+        const target = isNext ? nextDate(from) : prevDate(from);
         if (storageRef.current[target]) {
           setActualDate(target);
           return;
         }
         setLoading(true);
-        remote(isNext ? 'next' : 'prev', { pl_date: actualDate })
-          .then(setPlaylistData)
+        remote(isNext ? 'next' : 'prev', { pl_date: from })
+          .then((data) => {
+            if (actualDateRef.current === from) {
+              setPlaylistData(data);
+            } else if (data.date && data.list) {
+              // The user has already navigated elsewhere: cache, don't jump.
+              addToStorage(data.date.substring(0, 10), data.list as Item[]);
+            }
+          })
           .finally(() => setLoading(false));
       } else {
         const minYear = yearsArray[yearsArray.length - 1];
@@ -211,7 +215,7 @@ export function App() {
         setTop100Year((y) => Math.min(maxYear, Math.max(minYear, isNext ? y + 1 : y - 1)));
       }
     },
-    [actualDate, setPlaylistData],
+    [addToStorage, setPlaylistData],
   );
 
   // Keep latest move() in a ref so the touch-event effect can call it

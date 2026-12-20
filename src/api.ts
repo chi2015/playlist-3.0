@@ -9,7 +9,7 @@ export type RemoteResponse = {
   ok?: boolean;
   date?: string;
   pl_date?: string;
-  year?: number;
+  year?: string; // echoed back from the request as a string
   list?: unknown[];
   error?: string;
 };

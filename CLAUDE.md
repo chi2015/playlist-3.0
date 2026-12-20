@@ -36,7 +36,7 @@ All state lives in [src/App.tsx](src/App.tsx). The rest of the tree is presentat
 
 Fetches are gated on cache hits — every navigation handler checks the cache before calling `remote(...)`. After an `upload` or `delete`, the relevant year entries in `top100Storage` / `top10Storage` are invalidated (see `updateData`, `deletePlaylist`).
 
-**Ref-mirrored state pattern.** `storageRef`, `top100StorageRef`, `top10StorageRef`, `modeRef`, `top100yearRef` mirror state into refs. Effects read from the refs so they don't list `storage` etc. as dependencies — adding those deps would refire fetches every time the cache changes. When adding new effects that need to read these values, follow the same pattern instead of expanding dependency arrays.
+**Ref-mirrored state pattern.** `storageRef`, `top100StorageRef`, `top10StorageRef`, `modeRef`, `actualDateRef` mirror state into refs. Effects read from the refs so they don't list `storage` etc. as dependencies — adding those deps would refire fetches every time the cache changes. When adding new effects that need to read these values, follow the same pattern instead of expanding dependency arrays.
 
 **Decoration on insert.** `addToStorage` runs `decorateList` ([src/utils.ts](src/utils.ts)) which compares each item against the previous week's playlist (`prevDate(forDate)`) and stamps `item_class` as `pl-new` / `pl-up` / `pl-down`. This drives the colored indicator in `Song`. Decoration happens once at cache-insert time, not on render.
 
