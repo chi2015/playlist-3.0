@@ -951,10 +951,6 @@ input.pl_date::-webkit-calendar-picker-indicator {
    UTILITY / LEGACY
    ============================================================ */
 
-.pl-calendar {
-  background-image: url('calendar-icon.png');
-}
-
 /* Bootstrap-like btn kept for any leftover markup */
 .btn {
   display: inline-flex;
