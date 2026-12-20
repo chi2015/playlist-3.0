@@ -5,7 +5,7 @@ import { Playlist } from './components/Playlist';
 import { Song } from './components/Song';
 import { remote } from './api';
 import { decorateList, nextDate, prevDate, today, unixOf, yearOf } from './utils';
-import { downloadPDF } from './pdf';
+import { downloadPDF, downloadTopPDF } from './pdf';
 import type { Item, Mode } from './types';
 
 const currentYear = dayjs().year() - 1;
@@ -301,9 +301,16 @@ export function App() {
   );
 
   const handleDownloadPDF = useCallback(() => {
-    const list = storage[actualDate];
-    if (list) downloadPDF(actualDate, list);
-  }, [actualDate, storage]);
+    if (mode === 'main') {
+      const list = storage[actualDate];
+      if (list) downloadPDF(actualDate, list);
+      return;
+    }
+    const list = (mode === 'top100' ? top100Storage : top10Storage)[top100year];
+    // During the countdown only export the positions already revealed on screen.
+    const hidden = mode === 'top100' && countdownMode ? countdownNum : 0;
+    if (list && list.length > hidden) downloadTopPDF(mode, top100year, list, hidden);
+  }, [mode, storage, actualDate, top100Storage, top10Storage, top100year, countdownMode, countdownNum]);
 
   const deletePlaylist = useCallback((plDate: string, password: string) => {
     setLoading(true);
@@ -478,7 +485,9 @@ export function App() {
         <div className="updown-items">
           <div className="pl-upload menu-item" title="Add playlist" onClick={openfile} />
           <div className="pl-download menu-item" title="Download PDF" onClick={handleDownloadPDF} />
-          <div className="pl-delete menu-item" title="Delete playlist" onClick={() => setConfirmDelete(true)} />
+          {mode === 'main' && (
+            <div className="pl-delete menu-item" title="Delete playlist" onClick={() => setConfirmDelete(true)} />
+          )}
         </div>
 
       </div>
