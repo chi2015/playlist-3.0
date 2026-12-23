@@ -534,6 +534,8 @@ export function App() {
           ))}
       </div>
 
+      <div className="app-version">Version {__APP_VERSION__}</div>
+
       <input
         type="file"
         id="pl_file"

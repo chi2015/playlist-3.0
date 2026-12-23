@@ -1109,3 +1109,13 @@ input.pl_date::-webkit-calendar-picker-indicator {
     min-height: 44px;
   }
 }
+
+/* ============================================================
+   APP VERSION (footer)
+   ============================================================ */
+.app-version {
+  padding: 16px 0 24px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-subtle);
+}
